@@ -4,6 +4,13 @@
 
 # Testcase 1: Reported here: http://marc.info/?l=linux-pm&m=140618592709858&w=2
 
+# protect against multiple inclusion
+if [ $FILE_SPECIAL ]; then
+	return 0
+else
+	FILE_SPECIAL=DONE
+fi
+
 source cpu.sh
 source cpufreq.sh
 source governor.sh

@@ -2,6 +2,13 @@
 #
 # CPU helpers
 
+# protect against multiple inclusion
+if [ $FILE_CPU ]; then
+	return 0
+else
+	FILE_CPU=DONE
+fi
+
 source cpufreq.sh
 
 offline_cpu()

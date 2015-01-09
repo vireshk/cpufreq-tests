@@ -2,6 +2,13 @@
 #
 # Test governors
 
+# protect against multiple inclusion
+if [ $FILE_GOVERNOR ]; then
+	return 0
+else
+	FILE_GOVERNOR=DONE
+fi
+
 source cpu.sh
 source cpufreq.sh
 

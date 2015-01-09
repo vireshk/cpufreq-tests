@@ -1,5 +1,12 @@
 #!/bin/bash
 
+# protect against multiple inclusion
+if [ $FILE_CPUFREQ ]; then
+	return 0
+else
+	FILE_CPUFREQ=DONE
+fi
+
 source cpu.sh
 
 # GLOBALS
