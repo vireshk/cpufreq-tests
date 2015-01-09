@@ -1,0 +1,16 @@
+CPUFREQ SANITY TESTS
+====================
+
+This does a variety of tests to test cpufreq frameworks again bugs.
+
+Examples:
+- hoplugging CPUs in and out.
+- switching governors.
+- switching frequencies after setting to userspace governor (if available).
+- Showing content of all cpufreq files.
+- And finally dumping all debug messages in: ${1-debug}.txt and ${1-debug}.full.txt.
+
+How to run:
+==========
+
+./runme.sh <output-file-name>
