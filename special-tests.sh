@@ -63,5 +63,7 @@ simple_lockdep()
 
 	for_each_cpu __simple_lockdep
 }
+
+# Run special tests
 simple_lockdep
 governor_race_test
