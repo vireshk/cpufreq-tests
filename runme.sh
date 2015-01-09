@@ -14,9 +14,13 @@ source cpu.sh
 source governor.sh
 source special-tests.sh
 
-OUTFILE=${1-dump}
+OUTFILE=dump
+FUNC=basic	# do basic tests by default
 
-cpufreq_test()
+# Check validity of arguments
+USAGE="Usage: $0 [-h] [-of args] [-h <help>] [-o <output-file-for-dump>] [-f <basic: cpufreq_basic_tests, sp1: governor_race, sp2: simple_lockdep, sp3: hotplug_with_updates>]"
+
+cpufreq_basic_tests()
 {
 	echo "*** RUNNING CPUFREQ SANITY TESTS ***"
 	echo "===================================="
@@ -49,10 +53,61 @@ cpufreq_test()
 	shuffle_frequency_for_all_cpus 2
 }
 
-# Check validity of arguments
-if [ "$1" = "-h" -o "$1" = "--help" ]; then
-	echo "Usage: $0 <output-file-for-kernel-dumps>"
-	exit
-fi
+# Parse arguments
+parse_arguments()
+{
+	while getopts hf:o: arguments 2>/dev/null
+	do
+		case $arguments in
+			h) # --help
+				echo "$USAGE"
+				exit 0
+				;;
 
-call_routine cpufreq_test $OUTFILE
+			f) # --func_type (Function to perform: basic, sp1, sp2, sp3, default: basic)
+				FUNC=$OPTARG
+				;;
+
+			o) # --output-file (Output file to store dumps)
+				OUTFILE=$OPTARG
+				;;
+
+			\?) # getopts issues an error message
+				echo "$USAGE "
+				exit 1
+				;;
+		esac
+	done
+}
+
+# Run isolation test for $FUNC
+run_func()
+{
+	case "$FUNC" in
+		"basic")
+		call_routine cpufreq_basic_tests $OUTFILE
+		;;
+
+		"sp1")
+		governor_race
+		;;
+
+		"sp2")
+		simple_lockdep
+		;;
+
+		"sp3")
+		hotplug_with_updates
+		;;
+
+		*)
+		echo "Invalid [-f] function type"
+		;;
+	esac
+}
+
+# Parse isol arguments
+parse_arguments $@
+
+# Run requested functions
+run_func

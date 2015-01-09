@@ -15,9 +15,9 @@ source cpu.sh
 source cpufreq.sh
 source governor.sh
 
-quick_shuffle_test1()
+quick_shuffle()
 {
-	# this is called concurrently from governor_race_test
+	# this is called concurrently from governor_race
 	for I in `seq 1000`
 	do
 		echo ondemand | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor &
@@ -25,7 +25,7 @@ quick_shuffle_test1()
 	done
 }
 
-governor_race_test()
+governor_race()
 {
 	echo "** Test: Running ${FUNCNAME[0]} **"
 	echo ""
@@ -33,7 +33,7 @@ governor_race_test()
 	# run 8 concurrent instances
 	for I in `seq 8`
 	do
-		quick_shuffle_test1 &
+		quick_shuffle &
 	done
 }
 
@@ -64,6 +64,35 @@ simple_lockdep()
 	for_each_cpu __simple_lockdep
 }
 
-# Run special tests
-simple_lockdep
-governor_race_test
+# $1: cpu
+hotplug_with_updates_cpu()
+{
+	local filepath="$CPU_PATH/$1/cpufreq"
+
+	# switch to ondemand
+	__switch_governor $1 "ondemand"
+
+	for i in `seq 1 5000`
+	do
+		offline_online_cpu $1
+	done &
+
+	local freqs=$(cat $filepath/scaling_available_frequencies)
+	local oldfreq=$(cat $filepath/scaling_min_freq)
+
+	for j in `seq 1 5000`
+	do
+		# Set all frequencies one-by-one
+		for freq in $freqs; do
+			echo $freq > $filepath/scaling_min_freq
+		done
+	done
+
+	# restore old freq
+	echo $oldfreq > $filepath/scaling_min_freq
+}
+
+hotplug_with_updates()
+{
+	for_each_non_boot_cpu hotplug_with_updates_cpu
+}
