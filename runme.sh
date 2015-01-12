@@ -13,39 +13,6 @@ FUNC=basic	# do basic tests by default
 # Check validity of arguments
 USAGE="Usage: $0 [-h] [-of args] [-h <help>] [-o <output-file-for-dump>] [-f <basic: cpufreq_basic_tests, sp1: governor_race, sp2: simple_lockdep, sp3: hotplug_with_updates>]"
 
-cpufreq_basic_tests()
-{
-	echo "*** RUNNING CPUFREQ SANITY TESTS ***"
-	echo "===================================="
-	echo ""
-
-	count=$(count_cpufreq_managed_cpus)
-	if [ $count = 0 ]; then
-		echo "No cpu is managed by cpufreq core, exiting"
-		exit;
-	else
-		echo "CPUFreq manages: $count CPUs"
-		echo ""
-	fi
-
-	# Detect & print which CPUs aren't managed by cpufreq
-	print_unmanaged_cpus
-
-	# read/update all cpufreq files
-	read_all_cpufreq_files
-	update_all_cpufreq_files
-
-	# hotplug cpus
-	hotplug_1_by_1 5
-	hotplug_together 5
-
-	# Test all governors
-	shuffle_governors_for_all_cpus 1
-
-	# Test all frequencies
-	shuffle_frequency_for_all_cpus 2
-}
-
 # Parse arguments
 parse_arguments()
 {
