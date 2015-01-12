@@ -3,13 +3,6 @@
 # parameters:
 # - $1: Name of the output file with all the logs, dump.txt by default.
 
-# protect against multiple inclusion
-if [ $FILE_RUNME ]; then
-	return 0
-else
-	FILE_RUNME=DONE
-fi
-
 source cpu.sh
 source governor.sh
 source special-tests.sh
