@@ -15,6 +15,7 @@ source cpu.sh
 source cpufreq.sh
 source governor.sh
 
+# Test 1
 quick_shuffle()
 {
 	# this is called concurrently from governor_race
@@ -37,6 +38,7 @@ governor_race()
 	done
 }
 
+# Test 2
 # $1: cpu
 __simple_lockdep()
 {
@@ -64,6 +66,7 @@ simple_lockdep()
 	for_each_cpu __simple_lockdep
 }
 
+# Test 3
 # $1: cpu
 hotplug_with_updates_cpu()
 {
