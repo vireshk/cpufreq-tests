@@ -16,10 +16,17 @@ GLOBAL_CPUFREQ="/sys/devices/system/cpu/cpufreq"
 
 # GENERIC HELPERS
 # $1: cpu
-cpu_has_cpufreq_directory()
+cpu_should_have_cpufreq_directory()
 {
 	if [ ! -d /sys/devices/system/cpu/$1/cpufreq ]; then
 		echo "Warning: No cpufreq directory present for $1"
+	fi
+}
+
+cpu_should_not_have_cpufreq_directory()
+{
+	if [ -d /sys/devices/system/cpu/$1/cpufreq ]; then
+		echo "Warning: cpufreq directory present for $1"
 	fi
 }
 

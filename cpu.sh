@@ -73,7 +73,7 @@ for_each_non_boot_cpu() {
 # Prints warning for all CPUs with missing cpufreq directory
 print_unmanaged_cpus()
 {
-	for_each_cpu cpu_has_cpufreq_directory
+	for_each_cpu cpu_should_have_cpufreq_directory
 }
 
 # Counts CPUs with cpufreq directories
