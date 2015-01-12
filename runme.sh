@@ -43,6 +43,9 @@ parse_arguments()
 # Run isolation test for $FUNC
 run_func()
 {
+	# clear dumps first, we will append it later
+	clear_dumps
+
 	case "$FUNC" in
 		"basic")
 		call_routine cpufreq_basic_tests $OUTFILE

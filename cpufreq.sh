@@ -199,12 +199,20 @@ shuffle_frequency_for_all_cpus()
 call_routine()
 {
 	# call routine
-	$1 > $2.txt
+	$1 >> $2.txt
 
-	dmesg | grep cpufreq > $2.cpufreq.txt
+	dmesg | grep cpufreq >> $2.cpufreq.txt
 
 	# We may need the full logs as well
-	dmesg --read-clear > $2.full.txt
+	dmesg --read-clear >> $2.full.txt
+}
+
+# clear dumps
+clear_dumps()
+{
+	echo "" > $2.txt
+	echo "" > $2.cpufreq.txt
+	echo "" > $2.full.txt
 }
 
 # Basic cpufreq tests
