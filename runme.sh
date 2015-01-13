@@ -5,22 +5,22 @@
 
 source cpu.sh
 source governor.sh
+source module.sh
 source special-tests.sh
 
-OUTFILE=dump
 FUNC=basic	# do basic tests by default
 
 # Check validity of arguments
-USAGE="Usage: $0 [-h] [-of args] [-h <help>] [-o <output-file-for-dump>] [-d <driver's module name: only with -f=modtest>] [-g <governor's module name: only with -f=modtest>] [-f <basic: cpufreq_basic_tests, sp1: governor_race, sp2: simple_lockdep, sp3: hotplug_with_updates>, mod_test: driver as module]"
+USAGE="Usage: $0 [-h] [-odgf args]\n\t[-h <help>]\n\t[-o <output-file-for-dump>]\n\t[-d <driver's module name: only with -f=modtest>] \n\t[-g <governor's module name: only with -f=modtest>] \n\t[-f <basic: cpufreq_basic_tests, sp1: governor_race, sp2: simple_lockdep, sp3: hotplug_with_updates, modtest: driver as module>]\n"
 
 # Parse arguments
 parse_arguments()
 {
-	while getopts hf:o: arguments 2>/dev/null
+	while getopts hd:g:f:o: arguments 2>/dev/null
 	do
 		case $arguments in
 			h) # --help
-				echo "$USAGE"
+				printf "$USAGE"
 				exit 0
 				;;
 
@@ -41,7 +41,7 @@ parse_arguments()
 				;;
 
 			\?) # getopts issues an error message
-				echo "$USAGE "
+				printf "$USAGE "
 				exit 1
 				;;
 		esac
@@ -51,6 +51,14 @@ parse_arguments()
 # Run isolation test for $FUNC
 __run_func()
 {
+	# Check if CPUs are managed by cpufreq or not
+	count=$(count_cpufreq_managed_cpus)
+
+	if [ $count = 0 -a $FUNC != "modtest" ]; then
+		echo "No cpu is managed by cpufreq core, exiting"
+		return;
+	fi
+
 	case "$FUNC" in
 		"basic")
 		cpufreq_basic_tests
@@ -58,16 +66,23 @@ __run_func()
 
 		"modtest")
 		# Do we have modules in place?
-		if [ ! $DRIVER_MOD -a ! $GOVERNOR_MOD ]; then
+		if [ -z $DRIVER_MOD ] && [ -z $GOVERNOR_MOD ]; then
 			echo "No driver or governor module passed with -d or -g"
 			return;
 		fi
 
-		if [ $DRIVER_MOD -a $GOVERNOR_MOD ]; then
-			module_test $DRIVER_MOD $GOVERNOR_MOD
-		elif [ $DRIVER_MOD ]; then
-			module_driver_test $DRIVER_MOD
-		elif [ $GOVERNOR_MOD ]; then
+		if [ $DRIVER_MOD ]; then
+			if [ $GOVERNOR_MOD ]; then
+				module_test $DRIVER_MOD $GOVERNOR_MOD
+			else
+				module_driver_test $DRIVER_MOD
+			fi
+		else
+			if [ $count = 0 ]; then
+				echo "No cpu is managed by cpufreq core, exiting"
+				return;
+			fi
+
 			module_governor_test $GOVERNOR_MOD
 		fi
 		;;
@@ -86,6 +101,7 @@ __run_func()
 
 		*)
 		echo "Invalid [-f] function type"
+		printf "$USAGE"
 		;;
 	esac
 }
@@ -93,11 +109,15 @@ __run_func()
 # Takes dumps as well
 run_func()
 {
-	# clear dumps first, we will append it later
-	clear_dumps
+	if [ $OUTFILE ]; then
+		# clear dumps first, we will append it later
+		clear_dumps $OUTFILE
 
-	__run_func >> $OUTFILE
-	dmesg_dumps $OUTFILE
+		__run_func >> $OUTFILE.txt
+		dmesg_dumps $OUTFILE
+	else
+		__run_func
+	fi
 }
 
 # Parse isol arguments

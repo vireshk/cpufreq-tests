@@ -13,12 +13,39 @@ source cpu.sh
 source cpufreq.sh
 source governor.sh
 
+# Check basic insmod/rmmod
+# $1: module
+test_basic_insmod_rmmod()
+{
+	echo "** Test: Running ${FUNCNAME[0]} **"
+	echo ""
+
+	echo "Inserting $1 module"
+	# insert module
+	insmod $1
+	if [ $? != 0 ]; then
+		echo "Insmod $1 failed"
+		exit;
+	fi
+
+	echo "Removing $1 module"
+	# remove module
+	rmmod $1
+	if [ $? != 0 ]; then
+		echo "rmmod $1 failed"
+		exit;
+	fi
+
+	echo "------------------------------------------------"
+	echo ""
+}
+
 # Insert cpufreq driver module and perform basic tests
 # $1: cpufreq-driver module to insert
-# $3: If we want to play with CPUs (1) or not (0)
+# $2: If we want to play with CPUs (1) or not (0)
 module_driver_test_prepare()
 {
-	if [ $3 = 1 ]; then
+	if [ $2 -eq 1 ]; then
 		# offline all non-boot CPUs
 		for_each_non_boot_cpu offline_cpu
 	fi
@@ -30,7 +57,7 @@ module_driver_test_prepare()
 		return;
 	fi
 
-	if [ $3 = 1 ]; then
+	if [ $2 -eq 1 ]; then
 		# online all non-boot CPUs
 		for_each_non_boot_cpu online_cpu
 	fi
@@ -52,12 +79,18 @@ module_driver_test_prepare()
 # $1: cpufreq-driver module to insert
 module_driver_test()
 {
+	echo "** Test: Running ${FUNCNAME[0]} **"
+	echo ""
+
 	# check if module is present or not
 	ls $1 > /dev/null
 	if [ $? != 0 ]; then
 		echo "$1: not present in `pwd` folder"
 		return;
 	fi
+
+	# test basic module tests
+	test_basic_insmod_rmmod $1
 
 	# Do simple module test
 	module_driver_test_prepare $1 0
@@ -89,10 +122,14 @@ find_gov_name()
 # example: module_governor_test_prepare_cpu "ondemand" "cpufreq_ondemand.ko" 2
 module_governor_test_prepare_cpu()
 {
+	echo "** Test: Running ${FUNCNAME[0]} for $3 **"
+	echo ""
+
 	# save old governor
 	old_gov=$(cat $CPU_PATH/$3/cpufreq/scaling_governor)
 
 	# switch to new governor
+	echo "Switch from $old_gov to $1"
 	switch_show_governor $3 $1
 
 	# try removing module, it should fail as governor is used
@@ -100,22 +137,32 @@ module_governor_test_prepare_cpu()
 	if [ $? = 0 ]; then
 		echo "WARN: rmmod $2 succeeded even if governor is used"
 		insmod $2
+	else
+		echo "Pass: unable to remove $2 while it is being used"
 	fi
 
 	# switch back to old governor
+	echo "Switchback to $old_gov from $1"
 	switch_show_governor $3 $old_gov
+	echo ""
 }
 
 # Insert cpufreq governor module and perform basic tests
 # $1: cpufreq-governor module to insert
 module_governor_test()
 {
+	echo "** Test: Running ${FUNCNAME[0]} **"
+	echo ""
+
 	# check if module is present or not
 	ls $1 > /dev/null
 	if [ $? != 0 ]; then
 		echo "$1: not present in `pwd` folder"
 		return;
 	fi
+
+	# test basic module tests
+	test_basic_insmod_rmmod $1
 
 	# insert module
 	insmod $1
@@ -139,12 +186,19 @@ module_governor_test()
 # $1: driver module, $2: governor module
 module_test()
 {
+	echo "** Test: Running ${FUNCNAME[0]} **"
+	echo ""
+
 	# check if modules are present or not
 	ls $1 $2 > /dev/null
 	if [ $? != 0 ]; then
 		echo "$1 or $2: is not present in `pwd` folder"
 		return;
 	fi
+
+	# test basic module tests
+	test_basic_insmod_rmmod $1
+	test_basic_insmod_rmmod $2
 
 	# TEST1: Insert gov after driver
 	# insert driver module
