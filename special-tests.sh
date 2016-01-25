@@ -99,3 +99,33 @@ hotplug_with_updates()
 {
 	for_each_non_boot_cpu hotplug_with_updates_cpu
 }
+
+# Test 4
+# $1: cpu
+__concurrent_lockdep()
+{
+	for i in `seq 0 100`; do
+		# switch to ondemand
+		__switch_governor $1 "ondemand"
+
+		# cat ondemand files
+		local ondir=$(find_gov_directory $1 "ondemand")
+		if [ -z $ondir ]; then
+			echo "${FUNCNAME[0]}Ondemand directory not created, quit"
+			return
+		fi
+
+		cat $ondir/*
+
+		# switch to conservative
+		__switch_governor $1 "conservative"
+	done
+}
+
+concurrent_lockdep()
+{
+	echo "** Test: Running ${FUNCNAME[0]} **"
+	echo ""
+
+	for_each_cpu_concurrent __concurrent_lockdep
+}

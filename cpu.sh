@@ -63,6 +63,13 @@ for_each_cpu() {
 	done
 }
 
+for_each_cpu_concurrent() {
+	cpus=$(ls $CPU_PATH | grep "cpu[0-9].*")
+	for cpu in $cpus; do
+		$@ $cpu &
+	done
+}
+
 for_each_non_boot_cpu() {
 	cpus=$(ls $CPU_PATH | grep "cpu[1-9].*")
 	for cpu in $cpus; do
